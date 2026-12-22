@@ -13,6 +13,25 @@ import {
 // "Lever" is the dataset's word for a weight-stack machine; "Machine" is what a beginner sees.
 for (const e of EXERCISES) e.n = e.n.replace(/^Lever /, 'Machine ').replace(/^Low glute bridge on floor$/, 'Glute bridge')
 const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]))
+
+// Fixes for places where the dataset's picture or name doesn't match, found by looking at every
+// animation. Ids stay the same, so logged history stays attached.
+const USE_HOW_TO_OF = {
+  2330: '0150', // lat pulldown showed a standing cable-crossover move; show the seated machine
+  '0603': '0587' // shoulder press showed a landmine squat-press; show the seated press machine
+}
+const RENAME = {
+  '0139': 'Narrow-grip inverted row',
+  '0410': 'Dumbbell Bulgarian split squat',
+  '0574': 'Landmine bent over row',
+  '0589': 'Landmine one arm bent over row',
+  '0590': 'Landmine one arm shoulder press',
+  '0858': 'Hanging alternating knee raise',
+  3200: 'Landmine bent-over row with v-bar',
+  3533: 'Bulgarian split squat'
+}
+for (const [id, from] of Object.entries(USE_HOW_TO_OF)) Object.assign(EX[id], { gif: EX[from].gif, st: EX[from].st })
+for (const [id, n] of Object.entries(RENAME)) EX[id].n = n
 // Pinned to a commit (not @main) so the animations can't change or vanish under the app.
 const GIF_BASE = 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/'
 const gifSrc = ex => GIF_BASE + ex.gif
