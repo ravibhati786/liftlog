@@ -1,6 +1,6 @@
 import { EXERCISES } from './exercises.js'
 import { PLANS, planById, WARMUPS, COOLDOWNS, DAY_NAMES, BEGINNER_TIPS } from './plans.js'
-import { suggestion, weekStatus, isTimedName, isBodyweightEq, weightMode, WEIGHT_MODES, dayTotals, summarize, MIN_KCAL } from './logic.js'
+import { suggestion, repGoal, weekStatus, isTimedName, isBodyweightEq, weightMode, WEIGHT_MODES, dayTotals, summarize, MIN_KCAL } from './logic.js'
 import { FOODS, MEALS } from './foods.js'
 import { state, update, subscribe, replaceAll, sanitizeBackup, resetAll } from './store.js'
 import {
@@ -513,6 +513,8 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
       : bw ? 'First time — move slowly and with control.'
         : `First time — start light: choose a weight you could lift 3–4 more times than ${entry.max}.${mode === 'each' ? ' Weight is for each hand.' : mode === 'side' ? ' Weight is for each side.' : ''}`
   const tip = sug.hit && !timed && !bw && sug.w ? `You hit all reps last time — try ${fmtW(sug.w, unit)} ${unit} today.` : null
+  const goal = repGoal(entry, lastSession(entry.ex), ex)
+  const goalTip = goal ? `Your lowest set last time was ${goal.low}. Aim for at least ${goal.aim} on every set, and type the reps you really do.` : null
   const warmTip = warmupSets && !timed && !bw
     ? 'Before your first set: do 1 warm-up set of 10 reps with about half the weight. Don’t tick it — warm-up sets aren’t counted.'
     : null
@@ -536,6 +538,7 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
       h('button', { class: 'icon-btn', 'aria-label': 'Exercise options', onclick: () => entryMenu(idx) }, svgIcon('more'))),
     h('div', { class: 'prev small muted' }, prevText),
     tip ? h('div', { class: 'tip small' }, svgIcon('flame', 'ico sm'), tip) : null,
+    goalTip ? h('div', { class: 'tip small' }, svgIcon('flame', 'ico sm'), goalTip) : null,
     warmTip ? h('div', { class: 'tip info small' }, svgIcon('info', 'ico sm'), warmTip) : null,
     h('div', { class: 'sets' },
       h('div', { class: 'set-row head' }, h('span', null, 'Set'), h('span', null, mins ? '' : mode === 'each' ? `${unit} each` : mode === 'side' ? `${unit} per side` : bw ? `+${unit}` : unit), h('span', null, mins ? 'min' : timed ? 'sec' : 'reps'), h('span', null, '')),

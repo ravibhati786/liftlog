@@ -22,6 +22,14 @@ export function suggestion (entry, last, ex, unit = 'kg') {
   return { sets: prev, hit, w: top ? (hit && !isBodyweightEq(ex?.eq) ? top + inc : top) : null }
 }
 
+// Reps to aim for on every set when last time wasn't enough to earn more weight: one more than
+// the weakest set. null when there's no history, the exercise is timed, or every set hit the top.
+export function repGoal (entry, last, ex) {
+  if (!last?.sets.length || isTimedName(ex?.n)) return null
+  const low = Math.min(...last.sets.map(s => s.r || 0))
+  return low < entry.max ? { low, aim: low + 1 } : null
+}
+
 const ord = dow => (dow + 6) % 7 // Monday = 0 … Sunday = 6
 
 // Where you are in this week's plan: today's workout, what's done, what was missed, what's next.

@@ -198,3 +198,18 @@ test('backup keeps valid weight settings only', () => {
   const out = sanitizeBackup({ workouts: [], weightModes: { 1: 'side', 2: 'bad' } })
   assert.deepEqual(out.weightModes, { 1: 'side' })
 })
+
+/* ---------------- rep goal ---------------- */
+
+import { repGoal } from '../js/logic.js'
+
+test('rep goal is one more than the weakest set', () => {
+  assert.deepEqual(repGoal(entry(), last([32, 10], [32, 10], [32, 10]), dumbbell), { low: 10, aim: 11 })
+  assert.deepEqual(repGoal(entry(), last([36, 15], [36, 10]), dumbbell), { low: 10, aim: 11 })
+})
+
+test('no rep goal without history, at the top of the range, or for timed work', () => {
+  assert.equal(repGoal(entry(), null, dumbbell), null)
+  assert.equal(repGoal(entry(), last([32, 12], [32, 12], [32, 12]), dumbbell), null)
+  assert.equal(repGoal(entry(2, 45), last([0, 40], [0, 40]), plank), null)
+})
