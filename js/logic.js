@@ -18,7 +18,7 @@ export function suggestion (entry, last, ex, unit = 'kg') {
   const hit = prev.length >= entry.sets.length && prev.every(s => (s.r || 0) >= entry.max)
   const big = !!ex && ex.bp === 'upper legs' && BIG_EQ.includes(ex.eq)
   const inc = unit === 'lb' ? (big ? 10 : 5) / LB : (big ? 5 : 2.5)
-  if (isTimedName(ex?.n)) return { sets: prev, hit, w: top || null, r: hit ? entry.max + 5 : null }
+  if (isTimedName(ex?.n)) return { sets: prev, hit, w: top || null, r: hit ? entry.max + (entry.max >= 120 ? 0 : 5) : null }
   return { sets: prev, hit, w: top ? (hit && !isBodyweightEq(ex?.eq) ? top + inc : top) : null }
 }
 
@@ -28,6 +28,16 @@ export function repGoal (entry, last, ex) {
   if (!last?.sets.length || isTimedName(ex?.n)) return null
   const low = Math.min(...last.sets.map(s => s.r || 0))
   return low < entry.max ? { low, aim: low + 1 } : null
+}
+
+// Treadmill incline: once every round reached the target time at a logged incline, go one steeper.
+// `at` is the gentlest incline used last time.
+export const MAX_INCLINE = 15
+export function inclineGoal (entry, last) {
+  if (!last || last.sets.length < entry.sets.length) return null
+  if (!last.sets.every(s => s.inc != null && (s.r || 0) >= entry.max)) return null
+  const at = Math.min(...last.sets.map(s => s.inc))
+  return at < MAX_INCLINE ? { at, aim: Math.min(MAX_INCLINE, at + 1) } : null
 }
 
 const ord = dow => (dow + 6) % 7 // Monday = 0 … Sunday = 6

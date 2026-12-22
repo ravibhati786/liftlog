@@ -213,3 +213,32 @@ test('no rep goal without history, at the top of the range, or for timed work', 
   assert.equal(repGoal(entry(), last([32, 12], [32, 12], [32, 12]), dumbbell), null)
   assert.equal(repGoal(entry(2, 45), last([0, 40], [0, 40]), plank), null)
 })
+
+/* ---------------- treadmill incline ---------------- */
+
+import { inclineGoal } from '../js/logic.js'
+
+const treadmill = { n: 'Incline treadmill walk', bp: 'cardio', eq: 'leverage machine' }
+const rounds = (...sets) => ({ sets: sets.map(([r, inc]) => ({ w: 0, r, ...(inc == null ? {} : { inc }) })) })
+
+test('incline goes up one step once every round is finished, up to 15', () => {
+  const e = entry(3, 600)
+  assert.deepEqual(inclineGoal(e, rounds([600, 5], [600, 5], [600, 6])), { at: 5, aim: 6 })
+  assert.deepEqual(inclineGoal(e, rounds([600, 0], [600, 0], [600, 0])), { at: 0, aim: 1 })
+  assert.equal(inclineGoal(e, rounds([600, 15], [600, 15], [600, 15])), null)
+  assert.equal(inclineGoal(e, rounds([600, 5], [600, 5], [400, 5])), null)
+  assert.equal(inclineGoal(e, rounds([600, 5], [600, 5])), null)
+  assert.equal(inclineGoal(e, rounds([600], [600], [600])), null)
+  assert.equal(inclineGoal(e, null), null)
+})
+
+test('long timed work never asks for more than the target time', () => {
+  assert.equal(suggestion(entry(3, 600), rounds([600], [600], [600]), treadmill).r, 600)
+})
+
+test('backup accepts sets with or without a valid incline', () => {
+  const w = inc => ({ workouts: [{ id: 'a', date: '2026-12-23', startedAt: 1, endedAt: 2, entries: [{ ex: '3666', sets: [{ w: 0, r: 600, ...inc }] }] }] })
+  assert.equal(sanitizeBackup(w({ inc: 5 })).workouts[0].entries[0].sets[0].inc, 5)
+  assert.ok(sanitizeBackup(w({})))
+  assert.throws(() => sanitizeBackup(w({ inc: 'x' })))
+})

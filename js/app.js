@@ -1,6 +1,6 @@
 import { EXERCISES } from './exercises.js'
 import { PLANS, planById, WARMUPS, COOLDOWNS, DAY_NAMES, BEGINNER_TIPS } from './plans.js'
-import { suggestion, repGoal, weekStatus, isTimedName, isBodyweightEq, weightMode, WEIGHT_MODES, dayTotals, summarize, MIN_KCAL } from './logic.js'
+import { suggestion, repGoal, inclineGoal, weekStatus, isTimedName, isBodyweightEq, weightMode, WEIGHT_MODES, dayTotals, summarize, MIN_KCAL } from './logic.js'
 import { FOODS, MEALS } from './foods.js'
 import { state, update, subscribe, replaceAll, sanitizeBackup, resetAll } from './store.js'
 import {
@@ -38,6 +38,8 @@ const gifSrc = ex => GIF_BASE + ex.gif
 
 const modeOf = id => weightMode(EX[id], state().weightModes?.[id])
 const isTimed = id => isTimedName(EX[id]?.n)
+const hasIncline = id => ['3666', '0684'].includes(id) // treadmill walk and run
+const withIncline = (text, s) => s.inc != null ? `${text} (incline ${s.inc})` : text
 const isBodyweight = id => isBodyweightEq(EX[id]?.eq)
 
 const GROUPS = {
@@ -193,7 +195,7 @@ function WorkoutCard (plan, i, label, { primary = true, cta = 'Start workout' } 
 }
 
 const repText = e => isTimed(e.id)
-  ? (e.max >= 120 ? `${Math.round(e.min / 60)}–${Math.round(e.max / 60)} min` : `${e.min}–${e.max}s`)
+  ? (e.max >= 120 ? `${e.min === e.max ? '' : Math.round(e.min / 60) + '–'}${Math.round(e.max / 60)} min` : `${e.min}–${e.max}s`)
   : `${e.min}–${e.max}`
 
 function TodayScreen () {
@@ -504,17 +506,21 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
   const mode = modeOf(entry.ex)
   // Long timed work (treadmill, bike) is entered in minutes and stored in seconds.
   const mins = timed && entry.max >= 120
+  const incline = mins && hasIncline(entry.ex)
   const rShow = r => mins ? Math.round(r / 6) / 10 : r
   const rFmt = r => mins ? `${rShow(r)} min` : `${r}s`
 
   const prevText = sug.sets.length
-    ? 'Last time: ' + sug.sets.map(s => timed ? rFmt(s.r) : (s.w ? `${fmtW(s.w, unit)}×${s.r}` : `${s.r}`)).join(', ')
+    ? 'Last time: ' + sug.sets.map(s => timed ? withIncline(rFmt(s.r), s) : (s.w ? `${fmtW(s.w, unit)}×${s.r}` : `${s.r}`)).join(', ')
     : timed ? 'First time — go at a comfortable pace.'
       : bw ? 'First time — move slowly and with control.'
         : `First time — start light: choose a weight you could lift 3–4 more times than ${entry.max}.${mode === 'each' ? ' Weight is for each hand.' : mode === 'side' ? ' Weight is for each side.' : ''}`
   const tip = sug.hit && !timed && !bw && sug.w ? `You hit all reps last time — try ${fmtW(sug.w, unit)} ${unit} today.` : null
   const goal = repGoal(entry, lastSession(entry.ex), ex)
   const goalTip = goal ? `Your lowest set last time was ${goal.low}. Aim for at least ${goal.aim} on every set, and type the reps you really do.` : null
+  const inc = incline ? inclineGoal(entry, lastSession(entry.ex)) : null
+  const incTip = inc ? `You finished every round at incline ${inc.at} last time. Try ${inc.aim} on at least one round today.`
+    : incline && !sug.sets.some(s => s.inc != null) ? 'Type the incline your treadmill shows. 3–5 is a good start: you should breathe harder but still be able to talk.' : null
   const warmTip = warmupSets && !timed && !bw
     ? 'Before your first set: do 1 warm-up set of 10 reps with about half the weight. Don’t tick it — warm-up sets aren’t counted.'
     : null
@@ -526,7 +532,8 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
     const above = entry.sets.slice(0, i).reverse().find(s => s.w != null || s.r != null)
     const w = above?.w ?? (sug.hit ? sug.w : (p?.w ?? sug.w))
     const r = timed ? (above?.r ?? sug.r ?? p?.r ?? entry.min) : (sug.hit ? entry.min : (p?.r ?? above?.r ?? entry.max))
-    return { w, r }
+    const incAbove = entry.sets.slice(0, i).reverse().find(s => s.inc != null)
+    return { w, r, inc: incline ? (incAbove?.inc ?? p?.inc ?? null) : null }
   }
 
   return h('section', { class: 'card entry' + (allDone ? ' complete' : '') },
@@ -538,10 +545,11 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
       h('button', { class: 'icon-btn', 'aria-label': 'Exercise options', onclick: () => entryMenu(idx) }, svgIcon('more'))),
     h('div', { class: 'prev small muted' }, prevText),
     tip ? h('div', { class: 'tip small' }, svgIcon('flame', 'ico sm'), tip) : null,
+    incTip ? h('div', { class: 'tip small' }, svgIcon('flame', 'ico sm'), incTip) : null,
     goalTip ? h('div', { class: 'tip small' }, svgIcon('flame', 'ico sm'), goalTip) : null,
     warmTip ? h('div', { class: 'tip info small' }, svgIcon('info', 'ico sm'), warmTip) : null,
     h('div', { class: 'sets' },
-      h('div', { class: 'set-row head' }, h('span', null, 'Set'), h('span', null, mins ? '' : mode === 'each' ? `${unit} each` : mode === 'side' ? `${unit} per side` : bw ? `+${unit}` : unit), h('span', null, mins ? 'min' : timed ? 'sec' : 'reps'), h('span', null, '')),
+      h('div', { class: 'set-row head' }, h('span', null, 'Set'), h('span', null, incline ? 'incline' : mins ? '' : mode === 'each' ? `${unit} each` : mode === 'side' ? `${unit} per side` : bw ? `+${unit}` : unit), h('span', null, mins ? 'min' : timed ? 'sec' : 'reps'), h('span', null, '')),
       entry.sets.map((s, si) => {
         const p = ph(si)
         const wIn = h('input', {
@@ -551,18 +559,23 @@ function EntryCard (entry, idx, unit, warmupSets = false) {
           oninput: ev => { const v = parseFloat(ev.target.value.replace(',', '.')); update(S => { S.active.entries[idx].sets[si].w = isNaN(v) ? null : +fromDisplay(v, unit).toFixed(3) }, { quiet: true }) }
         })
         const rIn = h('input', {
-          class: 'num', inputmode: 'numeric', type: 'text', 'aria-label': `Set ${si + 1} ${timed ? 'seconds' : 'reps'}`,
+          class: 'num', inputmode: 'numeric', type: 'text', 'aria-label': `Set ${si + 1} ${mins ? 'minutes' : timed ? 'seconds' : 'reps'}`,
           placeholder: p.r != null ? rShow(p.r) : '',
           value: s.r != null ? rShow(s.r) : '',
           oninput: ev => { const v = parseFloat(ev.target.value.replace(',', '.')); update(S => { S.active.entries[idx].sets[si].r = isNaN(v) ? null : Math.round(mins ? v * 60 : v) }, { quiet: true }) }
         })
+        const incIn = incline && h('input', {
+          class: 'num', inputmode: 'decimal', type: 'text', 'aria-label': `Set ${si + 1} incline`,
+          placeholder: p.inc ?? '–', value: s.inc ?? '',
+          oninput: ev => { const v = parseFloat(ev.target.value.replace(',', '.')); update(S => { S.active.entries[idx].sets[si].inc = v >= 0 ? v : null }, { quiet: true }) }
+        })
         return h('div', { class: 'set-row' + (s.done ? ' done' : '') },
           h('span', { class: 'set-n' }, si + 1),
-          mins ? h('span', { class: 'num na' }, '—') : wIn, rIn,
+          incIn || (mins ? h('span', { class: 'num na' }, '—') : wIn), rIn,
           h('button', { class: 'check', 'aria-label': s.done ? 'Mark set not done' : 'Mark set done', onclick: () => toggleSet(idx, si, ph(si), wIn, bw) }, svgIcon('check')))
       })),
     h('div', { class: 'entry-foot' },
-      h('button', { class: 'link', onclick: () => update(S => { const es = S.active.entries[idx].sets; const l = es.at(-1); es.push({ w: l?.w ?? null, r: l?.r ?? null, done: false }) }) }, svgIcon('plus', 'ico sm'), 'Add set'),
+      h('button', { class: 'link', onclick: () => update(S => { const es = S.active.entries[idx].sets; const l = es.at(-1); es.push({ w: l?.w ?? null, r: l?.r ?? null, inc: l?.inc ?? null, done: false }) }) }, svgIcon('plus', 'ico sm'), 'Add set'),
       entry.sets.length > 1 ? h('button', { class: 'link', onclick: () => update(S => { S.active.entries[idx].sets.pop() }) }, svgIcon('minus', 'ico sm'), 'Remove set') : null))
 }
 
@@ -577,7 +590,7 @@ function toggleSet (idx, si, p, wIn, bw) {
     unlockAudio()
     update(S => {
       const t = S.active.entries[idx].sets[si]
-      t.w = w ?? 0; t.r = r; t.done = true
+      t.w = w ?? 0; t.r = r; t.inc = s.inc ?? p.inc ?? null; t.done = true
       const rest = S.active.entries[idx].rest
       S.restEnd = rest ? Date.now() + rest * 1000 : null
       S.restTotal = rest
@@ -621,7 +634,7 @@ function entryMenu (idx) {
         close()
         exercisePicker({
           title: 'Swap for…', group: groupOf(EX[entry.ex].tg), target: EX[entry.ex].tg,
-          onPick: id => update(S => { const e = S.active.entries[idx]; e.ex = id; e.sets.forEach(s => { s.w = null; s.done = false }) })
+          onPick: id => update(S => { const e = S.active.entries[idx]; e.ex = id; e.sets.forEach(s => { s.w = null; s.inc = null; s.done = false }) })
         })
       }
     }, svgIcon('swap'), 'Swap exercise (machine busy?)'),
@@ -652,7 +665,7 @@ function finishWorkout () {
   const S = state()
   const A = S.active
   const entries = A.entries
-    .map(e => ({ ex: e.ex, sets: e.sets.filter(s => s.done).map(s => ({ w: s.w || 0, r: s.r || 0 })) }))
+    .map(e => ({ ex: e.ex, sets: e.sets.filter(s => s.done).map(s => ({ w: s.w || 0, r: s.r || 0, ...(s.inc != null ? { inc: s.inc } : {}) })) }))
     .filter(e => e.sets.length)
   if (!entries.length) {
     if (confirm('No sets are ticked yet. Discard this workout?')) { keepAwake(false); update(S => { S.active = null; S.restEnd = null; S.restDoneAt = null }) }
@@ -782,7 +795,7 @@ function exerciseSheet (id) {
         h('div', { class: 'small muted center' }, timed ? 'Longest set each session (seconds)' : bestSet?.w ? 'Estimated one-rep max each session' : 'Most reps each session'),
         h('ul', { class: 'hist' }, sessions.slice(-6).reverse().map(x => h('li', null,
           h('span', { class: 'muted' }, fmtDate(parseISO(x.date))),
-          h('span', null, x.sets.map(s => timed ? secs(s.r) : s.w ? `${fmtW(s.w, unit)}×${s.r}` : `${s.r}`).join(' · '))))))
+          h('span', null, x.sets.map(s => timed ? withIncline(secs(s.r), s) : s.w ? `${fmtW(s.w, unit)}×${s.r}` : `${s.r}`).join(' · '))))))
       : h('p', { class: 'muted' }, 'No sets logged yet. Your weights and records will show here.')), { full: true })
 }
 
@@ -986,7 +999,7 @@ function workoutDetailSheet (id) {
     h('p', { class: 'muted' }, `${fmtMinutes((w.endedAt - w.startedAt) / 1000)} · ${w.entries.reduce((n, e) => n + e.sets.length, 0)} sets`),
     w.entries.map(e => h('div', { class: 'card flat' },
       h('div', { class: 'strong tap', onclick: () => exerciseSheet(e.ex) }, EX[e.ex]?.n || e.ex),
-      h('div', { class: 'muted small' }, e.sets.map(s => isTimed(e.ex) ? secs(s.r) : s.w ? `${fmtW(s.w, unit)} ${unit} × ${s.r}` : `${s.r} reps`).join('  ·  ')))),
+      h('div', { class: 'muted small' }, e.sets.map(s => isTimed(e.ex) ? withIncline(secs(s.r), s) : s.w ? `${fmtW(s.w, unit)} ${unit} × ${s.r}` : `${s.r} reps`).join('  ·  ')))),
     h('button', {
       class: 'btn danger-ghost block',
       onclick: () => { if (confirm('Delete this workout from your history?')) { update(S => { S.workouts = S.workouts.filter(x => x.id !== id) }); close() } }

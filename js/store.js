@@ -58,7 +58,7 @@ export function sanitizeBackup (data, isKnownEx = () => true) {
   const workouts = data.workouts.map((w, i) => {
     const ok = isObj(w) && typeof w.id === 'string' && isDate(w.date) && isNum(w.startedAt) && isNum(w.endedAt) &&
       Array.isArray(w.entries) && w.entries.every(e => isObj(e) && isKnownEx(e.ex) && Array.isArray(e.sets) &&
-        e.sets.every(s => isObj(s) && isNum(s.w) && isNum(s.r) && s.w >= 0 && s.r >= 0))
+        e.sets.every(s => isObj(s) && isNum(s.w) && isNum(s.r) && s.w >= 0 && s.r >= 0 && (s.inc == null || (isNum(s.inc) && s.inc >= 0))))
     if (!ok) throw new Error(`Workout ${i + 1} is damaged`)
     return w
   })

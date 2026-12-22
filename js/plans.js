@@ -58,7 +58,7 @@ export const PLANS = [
       },
       {
         dow: 3, wu: 'cardio', name: 'Cardio & Core', focus: 'Heart & lungs · Abs',
-        ex: [s('3666', 1, 900, 1200, 60), s('0276', 2, 8, 10, 45), s('0872', 2, 12, 15, 45), s('2135', 2, 30, 45, 45)]
+        ex: [s('3666', 3, 600, 600, 60), s('0276', 2, 8, 10, 45), s('0872', 2, 12, 15, 45), s('2135', 2, 30, 45, 45)]
       },
       {
         dow: 4, wu: 'lower', name: 'Legs & Glutes', focus: 'Glutes · Hamstrings · Quads',
@@ -114,7 +114,7 @@ export const PLANS = [
       },
       {
         dow: 4, wu: 'lower', name: 'Lower B + Finisher', focus: 'Hinge focus · Glutes · Cardio',
-        ex: [s('0032', 3, 5, 6, 180), s('0739', 3, 10, 12, 120), s('1409', 3, 10, 12, 90), s('0586', 3, 10, 12, 60), s('3666', 1, 600, 900, 0)]
+        ex: [s('0032', 3, 5, 6, 180), s('0739', 3, 10, 12, 120), s('1409', 3, 10, 12, 90), s('0586', 3, 10, 12, 60), s('3666', 1, 600, 600, 0)]
       },
       {
         dow: 5, wu: 'upper', name: 'Upper B', focus: 'Back · Chest · Arms',
